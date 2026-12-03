@@ -1,7 +1,7 @@
 {
   "protocolFeeBps": 20,
   "treasuryAddress": "0x12A24cd6914a060b089c58322D0CB527BbA81A1B",
-  "jimiTokenAddress": "",
+  "jimiTokenAddress": "0x330352FCf600b79aBD007a1A4A80245A673d2C3D",
   "chainId": 56,
   "updatedAt": null
 }
