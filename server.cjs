@@ -5,11 +5,12 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 4173);
-const HOST = process.env.HOST || "127.0.0.1";
+const HOST = process.env.HOST || "0.0.0.0";
 const BASE = "https://api.dexscreener.com";
 const PUBLIC_DIR = path.resolve(__dirname, "public");
-const CONFIG_FILE = path.resolve(__dirname, "data", "config.json");
-const REWARDS_FILE = path.resolve(__dirname, "data", "rewards.json");
+const DATA_DIR = path.resolve(process.env.JIMI_DATA_DIR || path.join(__dirname, "data"));
+const CONFIG_FILE = path.join(DATA_DIR, "config.json");
+const REWARDS_FILE = path.join(DATA_DIR, "rewards.json");
 const REWARD_TASKS = Object.freeze([
   { id: "instagram_post", platform: "instagram", type: "post", label: "Instagram post", reward: 30, hosts: ["instagram.com", "www.instagram.com"] },
   { id: "instagram_story", platform: "instagram", type: "story", label: "Instagram story", reward: 15, hosts: ["instagram.com", "www.instagram.com"] },
@@ -253,7 +254,7 @@ function constantTimeEqual(a, b) {
 }
 async function handle(req, res) {
   const u = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  if (req.method === "GET" && u.pathname === "/api/health") return send(res, 200, { ok: true, app: "JIMI DEX", chain: "BSC", version: "0.4.0" });
+  if (req.method === "GET" && u.pathname === "/api/health") return send(res, 200, { ok: true, app: "JIMI DEX", chain: "BSC", version: "0.4.6" });
   if (req.method === "GET" && u.pathname === "/api/rewards") {
     const wallet = u.searchParams.get("wallet") || "";
     if (!validAddress(wallet)) return send(res, 400, { error: "Connect a valid BSC wallet to view campaign eligibility." });
@@ -273,6 +274,24 @@ async function handle(req, res) {
     const record = { id: crypto.randomUUID(), wallet, taskId: task.id, platform: task.platform, contentUrl: body.contentUrl, reward: task.reward, status: "pending_verification", submittedAt: new Date().toISOString(), verificationMethod: "awaiting_official_platform_api" };
     data.submissions.push(record); writeRewards(data);
     return send(res, 201, { ok: true, submission: record, summary: rewardSummary(wallet, data), note: "Recorded for verification only. No tokens have been sent." });
+  }
+  if (req.method === "POST" && u.pathname === "/api/wallet/rpc") {
+    const body = await readBody(req, 4096);
+    const method = body.method;
+    const params = body.params;
+    if (method === "eth_getBalance") {
+      if (!Array.isArray(params) || params.length !== 2 || !validAddress(params[0]) || params[1] !== "latest")
+        return send(res, 400, { error: "Invalid BNB balance request." });
+    } else if (method === "eth_call") {
+      const call = Array.isArray(params) ? params[0] : null;
+      if (!Array.isArray(params) || params.length !== 2 || params[1] !== "latest" || !call ||
+          !validAddress(call.to) || typeof call.data !== "string" || !/^0x[0-9a-fA-F]{8,2048}$/.test(call.data))
+        return send(res, 400, { error: "Invalid token balance request." });
+    } else {
+      return send(res, 403, { error: "Only read-only BSC balance methods are allowed." });
+    }
+    try { return send(res, 200, { result: await bscRpc(method, params) }); }
+    catch (e) { return send(res, 502, { error: `BSC RPC unavailable: ${e.message}` }); }
   }
   if (req.method === "GET" && u.pathname === "/api/config") {
     const c = readConfig();
