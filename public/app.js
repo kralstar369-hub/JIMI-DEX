@@ -122,7 +122,20 @@ let activeWalletProvider = null;
 async function rpc(method, params = []) {
   activeWalletProvider = activeWalletProvider || walletProvider();
   if (!activeWalletProvider) throw Error("کیف پول سازگار پیدا نشد. TokenPocket یا MetaMask را نصب کنید یا سایت را در مرورگر داخلی TokenPocket باز کنید.");
-  return activeWalletProvider.request({ method, params });
+  try {
+    return await activeWalletProvider.request({ method, params });
+  } catch (walletError) {
+    // Read-only balance calls can use the server-side BSC RPC if the in-app
+    // wallet provider's RPC is unavailable or blocked. Signing stays in-wallet.
+    if (method !== "eth_getBalance" && method !== "eth_call") throw walletError;
+    const response = await fetch("/api/wallet/rpc", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ method, params })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.error) throw Error(data.error || `BSC RPC fallback HTTP ${response.status}`);
+    return data.result;
+  }
 }
 function setWalletUi(connected) {
   const button = $("#connectWallet");
