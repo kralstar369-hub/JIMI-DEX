@@ -1,7 +1,7 @@
 "use strict";
 const $ = s => document.querySelector(s);
-let lang = "en", tab = "overview", market = null, config = null, walletAccount = null, currentQuote = null, preparedTx = null;
-let swapInputBalance = null, swapQuoteTimer = null, swapQuoteCountdown = 10, swapQuoteBusy = false, swapAutoEnabled = false;
+let lang = "fa", tab = "overview", market = null, config = null, walletAccount = null, currentQuote = null, preparedTx = null;
+let swapInputBalance = null, swapInputBalanceRaw = 0n, swapInputDecimals = 18, swapSpendableRaw = 0n, swapQuoteTimer = null, swapQuoteCountdown = 10, swapQuoteBusy = false, swapAutoEnabled = false;
 const storedSet = key => { try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return new Set(Array.isArray(value) ? value : []); } catch { return new Set(); } };
 let watch = storedSet("jimiWatch");
 let seenAlerts = storedSet("jimiSeenAlerts");
@@ -110,7 +110,7 @@ function newFeedDescription(fa = false) {
 function setTab(t) {
   tab = t; document.querySelectorAll(".nav").forEach(b => b.classList.toggle("active", b.dataset.tab === t));
   const marketView = ["overview", "new", "gainers", "losers", "alerts", "watch"].includes(t);
-  $("#marketView").hidden = !marketView; $("#walletView").hidden = t !== "wallet"; $("#swapView").hidden = t !== "swap"; $("#rewardsView").hidden = t !== "rewards"; if (t === "rewards") loadRewards();
+  $("#marketView").hidden = !marketView; $("#walletView").hidden = t !== "wallet"; $("#rewardsView").hidden = t !== "rewards"; if (t === "rewards") loadRewards(); if (t === "swap") $("#swapView").scrollIntoView({ behavior: "smooth", block: "start" });
   const names = { overview:"Market overview", new:"New pools & token listings", gainers:"Top 24h gainers · tracked set", losers:"Top 24h losers · tracked set", alerts:"Market alerts", watch:"Your watchlist" };
   if (marketView) { $("#listTitle").textContent = names[t]; $("#listDesc").textContent = t === "gainers" || t === "losers" ? "Ranked within the tracked GeckoTerminal top-pool and DexScreener sample; not the entire BSC market or a forecast" : t === "alerts" ? "Signals for large moves and recently boosted tokens" : t === "new" ? `${market?.newTokenSource || "New-pool feed"} · ${newFeedDescription(false)}` : "Market discovery from a limited provider sample"; render(); }
   if (lang === "fa") applyLanguage();
@@ -169,6 +169,7 @@ function attachWalletEvents(provider) {
 }
 function hexToBigInt(value) { try { return BigInt(value || "0x0"); } catch { return 0n; } }
 function formatUnits(value, decimals, places = 5) { const base = 10n ** BigInt(decimals), whole = value / base, fraction = (value % base).toString().padStart(decimals, "0").slice(0, places).replace(/0+$/, ""); return whole.toLocaleString("en-US") + (fraction ? "." + fraction : ""); }
+function formatUnitsInput(value, decimals) { const base = 10n ** BigInt(decimals), whole = value / base, fraction = (value % base).toString().padStart(decimals, "0").replace(/0+$/, ""); return whole.toString() + (fraction ? "." + fraction : ""); }
 async function refreshWallet() {
   if (!walletAccount) return;
   try {
@@ -195,7 +196,8 @@ async function refreshWallet() {
         ]);
         const decimals = Number(hexToBigInt(rawDecimals));
         if (!Number.isInteger(decimals) || decimals < 0 || decimals > 36) throw Error("Invalid decimals");
-        return { ...asset, balance: formatUnits(hexToBigInt(rawBalance), decimals, 6) };
+        const raw = hexToBigInt(rawBalance);
+        return { ...asset, raw: raw.toString(), decimals, balance: formatUnits(raw, decimals, 6) };
       } catch { return { ...asset, balance: "Unavailable" }; }
     }));
     $("#assetRows").innerHTML = `<tr><td><b>BNB</b></td><td>${safe(bnb)}</td><td>Native asset</td></tr>` + balances.map(x => `<tr><td><b>${safe(x.symbol)}</b></td><td>${safe(x.balance)}</td><td>${short(x.address)}</td></tr>`).join("");
@@ -204,7 +206,7 @@ async function refreshWallet() {
       $("#jimiBalance").textContent = (jimi?.balance || "Unavailable") + " JIMI";
       $("#jimiBalanceNote").textContent = "Balance read from configured JIMI contract";
     } else { $("#jimiBalance").textContent = "Not deployed"; $("#jimiBalanceNote").textContent = "JIMI token contract not configured"; }
-    await refreshSwapBalances(bnb, balances);
+    await refreshSwapBalances(bal, balances);
   } catch (e) { $("#walletNetwork").textContent = e.message; }
 }
 async function connectWallet() {
@@ -247,12 +249,14 @@ function toBaseUnits(value, decimals) {
 async function getQuote() {
   if (!walletAccount) throw Error("Connect your wallet first.");
   if (Number(await rpc("eth_chainId")) !== 56) throw Error("Switch your wallet to BNB Smart Chain first.");
-  if (!syncSwapAssets()) { const reason = $("#swapStatus")?.textContent?.trim(); throw Error(reason || "انتخاب دارایی‌ها معتبر نیست؛ دارایی پرداختی و دریافتی را دوباره بررسی کنید."); }
+  await refreshSwapBalances();
+  if (!syncSwapAssets(false)) { const reason = $("#swapStatus")?.textContent?.trim(); throw Error(reason || "انتخاب دارایی‌ها معتبر نیست؛ دارایی پرداختی و دریافتی را دوباره بررسی کنید."); }
   const tokenIn = $("#tokenIn").value.trim(), tokenOut = $("#tokenOut").value.trim();
   if (!isAddress(tokenIn) && tokenIn.toLowerCase() !== "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee") throw Error("Invalid input token address.");
   if (!isAddress(tokenOut) && tokenOut.toLowerCase() !== "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee") throw Error("Invalid output token address.");
   if (tokenIn.toLowerCase() === tokenOut.toLowerCase()) throw Error("دارایی پرداختی و دریافتی یکسان هستند؛ یکی را تغییر دهید.");
   const decimals = await tokenDecimals(tokenIn), amountIn = toBaseUnits($("#amountIn").value, decimals);
+  if (BigInt(amountIn) > swapSpendableRaw) throw Error("مقدار واردشده از موجودی قابل‌استفاده بیشتر است؛ درصد موجودی را روی ۱۰۰٪ بگذارید یا مقدار را کاهش دهید.");
   $("#swapStatus").textContent = "Fetching routes and fee-inclusive quote…";
   $("#quoteResult").hidden = true; $("#buildRoute").disabled = true; $("#executeSwap").disabled = true; currentQuote = null; preparedTx = null;
   const params = new URLSearchParams({ tokenIn, tokenOut, amountIn, sender: walletAccount, slippageBps: $("#slippage").value });
@@ -263,7 +267,7 @@ async function getQuote() {
   const uniqueRoutes = [...new Set(routeNames)];
   $("#quoteResult").innerHTML = `<div class="quote-grid"><div><small>Estimated output</small><b>${formatUnits(BigInt(d.amountOut), currentQuote.outputDecimals, 6)} tokens</b></div><div><small>Estimated gas</small><b>${safe(d.gas || "—")}</b></div><div><small>JIMI protocol fee</small><b>${(Number(d.feeBps) / 100).toFixed(2)}%</b></div><div><small>Input value</small><b>${money(d.amountInUsd)}</b></div><div><small>Output value</small><b>${money(d.amountOutUsd)}</b></div><div><small>Gas estimate</small><b>${d.gasUsd == null ? "—" : money(d.gasUsd)}</b></div></div><div class="route-chips">${uniqueRoutes.map(x => `<span>${safe(x)}</span>`).join("") || "<span>Aggregator route</span>"}</div><p>Quote expires in about ${d.expiresInSeconds} seconds. ${config?.swapsEnabled ? "Prepare promptly if you intend to execute." : "This is preview-only while transaction building is disabled."} Output is an estimate, not guaranteed. The fee is taken in the output token when the aggregator supports the configured fee.</p>`;
   $("#amountOut").textContent = formatUnits(BigInt(d.amountOut), currentQuote.outputDecimals, 6);
-  const outHuman = Number(formatUnits(BigInt(d.amountOut), currentQuote.outputDecimals, 6));
+  const outHuman = Number(formatUnitsInput(BigInt(d.amountOut), currentQuote.outputDecimals));
   const inHuman = Number($("#amountIn").value);
   $("#swapRateInfo").innerHTML = inHuman > 0 ? `نرخ زنده: 1 ${safe($("#fromAsset").value)} ≈ ${(outHuman/inHuman).toLocaleString(undefined,{maximumFractionDigits:8})} ${safe($("#toAsset").value)} <span class="rate-countdown" id="rateCountdown">به‌روزرسانی خودکار تا ۱۰ ثانیه</span>` : "نرخ زنده دریافت شد";
   startSwapQuoteRefresh();
@@ -362,7 +366,6 @@ async function saveAdmin() {
 }
 
 document.querySelectorAll(".nav").forEach(b => b.onclick = () => setTab(b.dataset.tab));
-if ($("#openSwapHero")) $("#openSwapHero").onclick = () => setTab("swap");
 $("#refresh").onclick = load; $("#search").oninput = render; $("#liq").onchange = render; $("#viewAlerts").onclick = () => setTab("alerts");
 $("#notify").onclick = async () => { if (!("Notification" in window)) { alert("Browser notifications are not supported here."); return; } const p = await Notification.requestPermission(); $("#notify").textContent = p === "granted" ? "Alerts enabled" : "Enable alerts"; if (p === "granted") alert("Browser notifications enabled while this page is open."); };
 $("#connectWallet").onclick = connectWallet; $("#walletConnect2").onclick = connectWallet; if($("#connectSwapWallet")) $("#connectSwapWallet").onclick = connectWallet;
@@ -378,26 +381,51 @@ function addCustomSwapToken(token){
   [$("#fromAsset"),$("#toAsset")].forEach(select=>{if(![...select.options].some(o=>o.value===key)){const opt=document.createElement("option");opt.value=key;opt.textContent=symbol;select.appendChild(opt);}});
   return key;
 }
-function syncSwapAssets(){const from=$("#fromAsset").value,to=$("#toAsset").value;if(from===to){$("#swapStatus").textContent="ارز پرداختی و دریافتی نمی‌توانند یکسان باشند.";return false;}if((from==="JIMI"||to==="JIMI")&&!config?.jimiTokenAddress){$("#swapStatus").textContent="آدرس قرارداد JIMI هنوز در تنظیمات مدیر ثبت نشده است.";return false;}if(config?.jimiTokenAddress)SWAP_ASSETS.JIMI.address=config.jimiTokenAddress;const a=SWAP_ASSETS[from],b=SWAP_ASSETS[to];if(!a?.address||!b?.address){$("#swapStatus").textContent="آدرس قرارداد این دارایی معتبر نیست.";return false;}$("#tokenIn").value=a.address;$("#tokenOut").value=b.address;$("#fromIcon").textContent=a.icon;$("#fromIcon").className="asset-icon "+a.iconClass;$("#toIcon").textContent=b.icon;$("#toIcon").className="asset-icon "+b.iconClass;$("#fromName").textContent=a.name;$("#toName").textContent=b.name;$("#amountOut").textContent="—";$("#swapRateInfo").textContent="نرخ تبدیل پس از دریافت قیمت زنده نمایش داده می‌شود.";if(currentQuote){currentQuote=null;preparedTx=null;$("#buildRoute").disabled=true;$("#executeSwap").disabled=true;$("#quoteResult").hidden=true;}if(walletAccount)refreshSwapBalances();return true;}
-async function refreshSwapBalances(nativeBalance=null, tokenBalances=null){
-  if(!walletAccount || parseInt(await rpc("eth_chainId"),16)!==56){$("#fromBalance").textContent="اتصال کیف پول / شبکه BSC";return;}
-  const lookup=async key=>{const a=SWAP_ASSETS[key];if(!a?.address)return "—";if(a.address.toLowerCase()==="0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"){const raw=nativeBalance==null?hexToBigInt(await rpc("eth_getBalance",[walletAccount,"latest"])):null;return (nativeBalance??formatUnits(raw,18,5))+" BNB";}const known=(tokenBalances||[]).find(x=>x.address.toLowerCase()===a.address.toLowerCase());if(known)return known.balance+" "+key.replace(/^CUSTOM_.*/,"TOKEN");const dec=await tokenDecimals(a.address),sel="0x70a08231"+walletAccount.slice(2).toLowerCase().padStart(64,"0"),raw=hexToBigInt(await rpc("eth_call",[{to:a.address,data:sel},"latest"]));return formatUnits(raw,dec,5)+" "+key;};
-  try{const fromText=await lookup($("#fromAsset").value);$("#fromBalance").textContent="موجودی: "+fromText;const m=String(fromText).match(/[0-9]+(?:\.[0-9]+)?/);swapInputBalance=m?Number(m[0]):null;updateVolumeFromAmount();}catch{swapInputBalance=null;$("#fromBalance").textContent="موجودی نامشخص";}
-  try{$("#toBalance").textContent="موجودی فعلی: "+await lookup($("#toAsset").value);}catch{$("#toBalance").textContent="موجودی نامشخص";}
+function syncSwapAssets(refreshBalances=true){const from=$("#fromAsset").value,to=$("#toAsset").value;if(from===to){$("#swapStatus").textContent="ارز پرداختی و دریافتی نمی‌توانند یکسان باشند.";return false;}if((from==="JIMI"||to==="JIMI")&&!config?.jimiTokenAddress){$("#swapStatus").textContent="آدرس قرارداد JIMI هنوز در تنظیمات مدیر ثبت نشده است.";return false;}if(config?.jimiTokenAddress)SWAP_ASSETS.JIMI.address=config.jimiTokenAddress;const a=SWAP_ASSETS[from],b=SWAP_ASSETS[to];if(!a?.address||!b?.address){$("#swapStatus").textContent="آدرس قرارداد این دارایی معتبر نیست.";return false;}$("#tokenIn").value=a.address;$("#tokenOut").value=b.address;$("#fromIcon").textContent=a.icon;$("#fromIcon").className="asset-icon "+a.iconClass;$("#toIcon").textContent=b.icon;$("#toIcon").className="asset-icon "+b.iconClass;$("#fromName").textContent=a.name;$("#toName").textContent=b.name;$("#amountOut").textContent="—";$("#swapRateInfo").textContent="نرخ تبدیل پس از دریافت قیمت زنده نمایش داده می‌شود.";if(currentQuote){currentQuote=null;preparedTx=null;$("#buildRoute").disabled=true;$("#executeSwap").disabled=true;$("#quoteResult").hidden=true;}if(walletAccount&&refreshBalances)refreshSwapBalances();return true;}
+async function nativeGasReserveRaw(){
+  try {
+    const gasPrice = hexToBigInt(await activeWalletProvider.request({method:"eth_gasPrice"}));
+    if (gasPrice > 0n) return gasPrice * 500000n * 2n;
+  } catch {}
+  return 3000000000000000n; // Conservative fallback: 0.003 BNB.
+}
+async function refreshSwapBalances(nativeBalanceRaw=null, tokenBalances=null){
+  if(!walletAccount || parseInt(await rpc("eth_chainId"),16)!==56){swapInputBalance=null;swapInputBalanceRaw=0n;swapSpendableRaw=0n;$("#fromBalance").textContent="اتصال کیف پول / شبکه BSC";return;}
+  const lookup=async key=>{
+    const a=SWAP_ASSETS[key]; if(!a?.address) throw Error("Asset address unavailable");
+    if(a.address.toLowerCase()==="0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"){
+      const raw=nativeBalanceRaw==null?hexToBigInt(await rpc("eth_getBalance",[walletAccount,"latest"])):BigInt(nativeBalanceRaw);
+      return {raw,decimals:18,symbol:"BNB"};
+    }
+    const known=(tokenBalances||[]).find(x=>x.address.toLowerCase()===a.address.toLowerCase() && x.raw!=null);
+    if(known)return {raw:BigInt(known.raw),decimals:known.decimals,symbol:key};
+    const decimals=await tokenDecimals(a.address),sel="0x70a08231"+walletAccount.slice(2).toLowerCase().padStart(64,"0"),raw=hexToBigInt(await rpc("eth_call",[{to:a.address,data:sel},"latest"]));
+    return {raw,decimals,symbol:key};
+  };
+  try{
+    const from=await lookup($("#fromAsset").value); swapInputBalanceRaw=from.raw;swapInputDecimals=from.decimals;swapInputBalance=Number(formatUnitsInput(from.raw,from.decimals));swapSpendableRaw=from.raw;
+    if(from.symbol==="BNB"){
+      const reserve=await nativeGasReserveRaw();swapSpendableRaw=from.raw>reserve?from.raw-reserve:0n;
+      $("#fromBalance").textContent=`کل: ${formatUnits(from.raw,18,6)} BNB · قابل‌استفاده: ${formatUnits(swapSpendableRaw,18,6)} BNB (ذخیره گس: ${formatUnits(reserve,18,6)})`;
+    } else {
+      $("#fromBalance").textContent=`کل / قابل‌استفاده: ${formatUnits(from.raw,from.decimals,6)} ${from.symbol} · گس جداگانه با BNB`;
+    }
+    updateVolumeFromAmount();
+  }catch{swapInputBalance=null;swapInputBalanceRaw=0n;swapSpendableRaw=0n;$("#fromBalance").textContent="موجودی نامشخص";}
+  try{const to=await lookup($("#toAsset").value);$("#toBalance").textContent="موجودی فعلی: "+formatUnits(to.raw,to.decimals,6)+" "+to.symbol;}catch{$("#toBalance").textContent="موجودی نامشخص";}
   $("#connectSwapWallet").hidden=true;
 }
 function updateVolumeFromAmount(){
-  const slider=$("#volumePercent"), label=$("#volumePercentLabel");if(!slider||!label)return;
-  const amount=Number($("#amountIn").value||0), pct=swapInputBalance>0?Math.max(0,Math.min(100,Math.round(amount/swapInputBalance*100))):0;
-  slider.value=String(pct);label.textContent=pct+"٪";
+  const slider=$("#volumePercent"),label=$("#volumePercentLabel");if(!slider||!label)return;
+  let amountRaw=0n;try{amountRaw=BigInt(toBaseUnits($("#amountIn").value||"0",swapInputDecimals));}catch{}
+  const pct=swapSpendableRaw>0n?Number((amountRaw*100n+swapSpendableRaw/2n)/swapSpendableRaw):0;
+  const bounded=Math.max(0,Math.min(100,pct));slider.value=String(bounded);label.textContent=bounded+"٪";
 }
 function setAmountFromVolume(value){
   const pct=Math.max(0,Math.min(100,Number(value)||0));$("#volumePercentLabel").textContent=pct+"٪";
-  if(!(swapInputBalance>0)){ $("#swapStatus").textContent="برای انتخاب درصد، ابتدا کیف پول را وصل و موجودی را دریافت کنید.";return; }
-  let amount=swapInputBalance*pct/100;
-  // Keep a small native BNB reserve for network gas when BNB is the input asset.
-  if($("#fromAsset").value==="BNB"&&pct===100){amount=Math.max(0,swapInputBalance-0.003);$("#swapStatus").textContent="برای کارمزد شبکه، ۰٫۰۰۳ BNB کنار گذاشته شد.";}
-  $("#amountIn").value=amount>0?Number(amount.toPrecision(10)).toString():"0";
+  if(swapSpendableRaw<=0n){$("#swapStatus").textContent="برای انتخاب درصد، ابتدا کیف پول را وصل و موجودی قابل‌استفاده را دریافت کنید.";return;}
+  const amountRaw=swapSpendableRaw*BigInt(Math.round(pct))/100n;
+  $("#amountIn").value=formatUnitsInput(amountRaw,swapInputDecimals);
   if(currentQuote){currentQuote=null;preparedTx=null;$("#buildRoute").disabled=true;$("#executeSwap").disabled=true;$("#quoteResult").hidden=true;$("#amountOut").textContent="—";}
 }
 function startSwapQuoteRefresh(){
@@ -412,7 +440,7 @@ function startSwapQuoteRefresh(){
 }
 $("#volumePercent").addEventListener("input",e=>setAmountFromVolume(e.target.value));
 $("#amountIn").addEventListener("input",updateVolumeFromAmount);
-["#fromAsset","#toAsset"].forEach(sel=>$(sel).addEventListener("change",()=>{swapAutoEnabled=false;if(swapQuoteTimer){clearInterval(swapQuoteTimer);swapQuoteTimer=null;}swapInputBalance=null;$("#volumePercent").value="0";$("#volumePercentLabel").textContent="0٪";syncSwapAssets();}));
+["#fromAsset","#toAsset"].forEach(sel=>$(sel).addEventListener("change",()=>{swapAutoEnabled=false;if(swapQuoteTimer){clearInterval(swapQuoteTimer);swapQuoteTimer=null;}swapInputBalance=null;swapInputBalanceRaw=0n;swapSpendableRaw=0n;$("#volumePercent").value="0";$("#volumePercentLabel").textContent="0٪";syncSwapAssets();}));
 $("#reverseSwap").onclick=()=>{const f=$("#fromAsset").value;$("#fromAsset").value=$("#toAsset").value;$("#toAsset").value=f;syncSwapAssets();};
 syncSwapAssets();
 $("#getQuote").onclick = async () => { try { await getQuote(); } catch (e) { $("#swapStatus").textContent = e.message; } };
@@ -477,6 +505,23 @@ function applyLanguage() {
   document.querySelectorAll("#walletView thead th").forEach((el, i) => el.textContent = assetHeaders[i]);
   $("#swapView h2").textContent = fa ? "تبدیل" : "Swap";
   $("#swapIntro").textContent = fa ? (config?.swapsEnabled ? "اجرای معامله واقعی فعال است. فقط پس از تکمیل آزمایش‌ها و با آگاهی از خطر از دست‌رفتن دارایی و کارمزد شبکه ادامه دهید." : "جیمی دکس از نقدینگی استخرهای موجود BNB استفاده می‌کند و نیازی به تأمین نقدینگی اولیه ندارد. اجرای معامله به‌صورت پیش‌فرض خاموش است.") : (config?.swapsEnabled ? "LIVE SWAP EXECUTION IS ENABLED. Only continue if you have completed testnet checks and understand that real funds and gas are at risk." : "JIMI DEX routes through existing BSC DEX liquidity pools; it does not need to seed its own pools. Execution is disabled by default until testing and security checks are complete.");
+  $(".live").innerHTML = fa ? "<i></i> جریان بازار" : "<i></i> MARKET FEED";
+  $(".wallet-strip > div:nth-child(1) small").textContent = fa ? "کیف پول متصل" : "CONNECTED WALLET";
+  $(".wallet-strip > div:nth-child(2) small").textContent = fa ? "موجودی BNB" : "BNB BALANCE";
+  $(".wallet-strip > div:nth-child(3) small").textContent = fa ? "موجودی JIMI" : "JIMI BALANCE";
+  const statLabels = fa ? ["شبکه", "توکن‌های رصدشده", "هشدارها", "کارمزد پروتکل"] : ["NETWORK", "TRACKED TOKENS", "ALERTS", "PROTOCOL FEE"];
+  document.querySelectorAll(".stats .stat small").forEach((el,i)=>{if(statLabels[i])el.textContent=statLabels[i];});
+  $(".swap-topline .swap-kicker").textContent = fa ? "تبدیل فوری جیمی" : "JIMI INSTANT EXCHANGE";
+  $(".swap-topline h3").textContent = fa ? "تبدیل سریع دارایی‌ها" : "Instant asset swap";
+  $(".swap-topline p").textContent = fa ? "دارایی پرداختی و دریافتی را انتخاب کنید؛ مقدار دریافتی پس از دریافت نرخ زنده محاسبه می‌شود." : "Choose the input and output assets. Estimated output appears after a live quote.";
+  const swapHeads = document.querySelectorAll(".swap-panel-head > span:first-child");
+  if(swapHeads[0])swapHeads[0].innerHTML = fa ? 'شما می‌پردازید <small>پرداخت</small>' : 'You pay <small>YOU PAY</small>';
+  if(swapHeads[1])swapHeads[1].innerHTML = fa ? 'شما دریافت می‌کنید <small>دریافت</small>' : 'You receive <small>YOU RECEIVE</small>';
+  $(".swap-volume-head label").textContent = fa ? "درصد موجودی قابل‌استفاده برای تبدیل" : "Percent of spendable balance";
+  $(".swap-settings-row label").firstChild.textContent = fa ? "حد لغزش قیمت " : "Slippage ";
+  $(".swap-costs span").textContent = fa ? "هزینه شبکه و کارمزد پروتکل" : "Network and protocol fees";
+  $("#reverseSwap").title = fa ? "جابه‌جایی دارایی‌ها" : "Reverse assets";
+  $("#reverseSwap").setAttribute("aria-label", fa ? "جابه‌جایی دارایی‌ها" : "Reverse assets");
   $("#swapFeeNote").textContent = fa ? `کارمزد ${config?.protocolFeePercent || "0.20"}٪ از توکن خروجی دریافت می‌شود، فقط اگر آدرس خزانه تنظیم و توسط تجمیع‌کننده تأیید شود.` : `The ${config?.protocolFeePercent || "0.20"}% fee is charged in the output token when the treasury is configured and the aggregator confirms it.`;
   $("#adminPanel h2").textContent = fa ? "تنظیمات مدیریت محلی" : "Local admin settings";
   $("#adminPanel .section-head p").textContent = fa ? "تنظیمات فقط روی همین رایانه ذخیره می‌شوند." : "Changes are saved on this computer only.";
@@ -486,4 +531,4 @@ $("#lang").onclick = () => { lang = lang === "en" ? "fa" : "en"; applyLanguage()
 activeWalletProvider=walletProvider();attachWalletEvents(activeWalletProvider);
 if(activeWalletProvider){activeWalletProvider.request({method:"eth_accounts"}).then(accounts=>{if(accounts?.[0]){walletAccount=accounts[0];setWalletUi(true);refreshWallet();}}).catch(()=>{});}
 
-loadConfig(); load(); setInterval(load, 120000);
+applyLanguage(); loadConfig(); load(); setInterval(load, 120000);

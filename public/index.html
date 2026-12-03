@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#080d18"><link rel="icon" href="/favicon.ico"><title>JIMI DEX · Rewards</title><link rel="stylesheet" href="/style.css">
+  <meta name="theme-color" content="#080d18"><link rel="icon" href="/favicon.ico"><title>JIMI DEX · Swap & Markets</title><link rel="stylesheet" href="/style.css">
 </head>
 <body><div class="shell">
 <header>
@@ -16,7 +16,23 @@
   </aside>
   <main>
     <div class="welcome"><div><div class="eyebrow" id="eyebrow">BNB SMART CHAIN</div><h1 id="heading">Market intelligence, <em>made clearer.</em></h1><p id="subheading">Track new listings, price movers and market alerts. Data is informational, not a safety guarantee.</p></div><button class="outline" id="refresh">↻ Refresh data</button></div>
-    <section class="swap-hero" aria-label="Swap on JIMI DEX"><div class="swap-hero-copy"><span class="swap-kicker">THE HEART OF JIMI DEX</span><h2>Swap smarter. <em>Keep control.</em></h2><p>Find routes across existing BNB Chain liquidity and review the quote before you sign in your own wallet.</p></div><button id="openSwapHero" class="swap-hero-button">⇄ &nbsp; OPEN SWAP <span>→</span></button><div class="swap-hero-mark">J</div></section>
+    <section id="swapView" class="swap-home">
+      <h2>Swap</h2><p id="swapIntro">JIMI DEX routes through existing BSC DEX liquidity pools; it does not need to seed its own pools. Get a live route preview from the aggregator. Transaction execution is disabled by default; it can only be enabled explicitly in the local server environment after testnet and security checks.</p>
+      <div class="swap-card swap-pro-card">
+        <div class="swap-topline"><div><span class="swap-kicker">JIMI INSTANT EXCHANGE</span><h3>تبدیل سریع دارایی‌ها</h3><p>ارز پرداختی و دریافتی را انتخاب کن؛ مقدار دریافتی پس از دریافت نرخ زنده نمایش داده می‌شود.</p></div><div class="chain-pill"><span class="chain-dot"></span> BNB SMART CHAIN</div></div>
+        <div class="swap-visual">
+          <section class="swap-token-panel"><div class="swap-panel-head"><span>شما می‌دهید <small>YOU PAY</small></span><span class="balance-hint" id="fromBalance">موجودی: اتصال کیف پول</span></div><div class="swap-token-row"><div class="token-choice"><span class="asset-icon bnb-icon" id="fromIcon">◆</span><select id="fromAsset" aria-label="ارز پرداختی"><option value="BNB">BNB</option><option value="USDT">USDT</option><option value="JIMI">JIMI</option></select><span class="select-chevron">⌄</span></div><input id="amountIn" class="swap-amount" inputmode="decimal" type="number" min="0" step="any" value="0.01" aria-label="مقدار پرداختی"></div><div class="asset-fullname" id="fromName">BNB · بایننس کوین</div><div class="swap-volume"><div class="swap-volume-head"><label for="volumePercent">درصد موجودی برای تبدیل</label><strong id="volumePercentLabel">0٪</strong></div><input id="volumePercent" type="range" min="0" max="100" step="1" value="0" aria-label="درصد موجودی برای تبدیل"><div class="swap-volume-scale"><span>۰٪</span><span>۲۵٪</span><span>۵۰٪</span><span>۷۵٪</span><span>۱۰۰٪</span></div></div></section>
+          <button type="button" id="reverseSwap" class="reverse-swap" aria-label="جابه‌جایی ارزها" title="جابه‌جایی ارزها">⇅</button>
+          <section class="swap-token-panel receive-panel"><div class="swap-panel-head"><span>شما دریافت می‌کنید <small>YOU RECEIVE</small></span><span class="balance-hint" id="toBalance">برآورد دریافتی</span></div><div class="swap-token-row"><div class="token-choice"><span class="asset-icon usdt-icon" id="toIcon">₮</span><select id="toAsset" aria-label="ارز دریافتی"><option value="USDT">USDT</option><option value="BNB">BNB</option><option value="JIMI">JIMI</option></select><span class="select-chevron">⌄</span></div><output id="amountOut" class="swap-amount swap-output">—</output></div><div class="asset-fullname" id="toName">USDT · تتر</div></section>
+        </div>
+        <input id="tokenIn" type="hidden" value="0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"><input id="tokenOut" type="hidden" value="0x55d398326f99059fF775485246999027B3197955">
+        <div class="swap-settings-row"><label>لغزش قیمت <select id="slippage"><option value="30">0.30%</option><option value="50" selected>0.50%</option><option value="100">1.00%</option><option value="200">2.00%</option></select></label><div class="swap-rate-info" id="swapRateInfo">نرخ تبدیل پس از دریافت قیمت زنده نمایش داده می‌شود.</div></div>
+        <div class="swap-actions swap-pro-actions"><button id="connectSwapWallet" class="outline">اتصال کیف پول</button><button id="getQuote" class="wallet-button get-quote-btn"><span>⇄</span> دریافت بهترین نرخ تبدیل</button><button id="buildRoute" class="outline" disabled>آماده‌سازی تراکنش</button><button id="executeSwap" class="wallet-button" disabled>تأیید و تبدیل</button><span id="swapStatus">برای شروع کیف پول را متصل و مقدار را وارد کنید.</span></div>
+        <div id="quoteResult" class="quote-result" hidden></div>
+        <div class="swap-costs"><span>کارمزد شبکه و پروتکل</span><b id="swapFeeBadge">پس از دریافت نرخ مشخص می‌شود</b></div>
+        <div class="notice"><span id="swapFeeNote">کارمزد ۰٫۲۰٪ فقط در صورت پشتیبانی مسیر تجمیع‌کننده و تنظیم خزانه از توکن دریافتی کسر می‌شود.</span> مقدار نهایی، گیرنده، تأیید توکن و هزینه گس را در کیف پول بررسی کنید. برآورد دریافتی تضمین‌شده نیست.</div>
+      </div>
+    </section>
     <section class="wallet-strip">
       <div><small>CONNECTED WALLET</small><b id="walletAddress">Not connected</b><span id="walletNetwork">Connect MetaMask or another injected EVM wallet</span></div>
       <div><small>BNB BALANCE</small><b id="bnbBalance">—</b><span>Native BNB on BNB Smart Chain</span></div>
@@ -52,23 +68,7 @@
       </div>
       <div class="feature-card"><h3>How reward verification works</h3><ol><li>Connect your own BNB Chain wallet.</li><li>Publish a real public post, story or video.</li><li>Submit the original content URL. Duplicate URLs and repeat task claims are blocked.</li><li>After platform verification and review, the reward can be paid to your connected wallet.</li></ol><p id="rewardNotice">Current build: submissions are stored locally for verification testing; token payout is disabled.</p></div>
     </section>
-    <section id="swapView" class="feature-view" hidden>
-      <h2>Swap</h2><p id="swapIntro">JIMI DEX routes through existing BSC DEX liquidity pools; it does not need to seed its own pools. Get a live route preview from the aggregator. Transaction execution is disabled by default; it can only be enabled explicitly in the local server environment after testnet and security checks.</p>
-      <div class="swap-card swap-pro-card">
-        <div class="swap-topline"><div><span class="swap-kicker">JIMI INSTANT EXCHANGE</span><h3>تبدیل سریع دارایی‌ها</h3><p>ارز پرداختی و دریافتی را انتخاب کن؛ مقدار دریافتی پس از دریافت نرخ زنده نمایش داده می‌شود.</p></div><div class="chain-pill"><span class="chain-dot"></span> BNB SMART CHAIN</div></div>
-        <div class="swap-visual">
-          <section class="swap-token-panel"><div class="swap-panel-head"><span>شما می‌دهید <small>YOU PAY</small></span><span class="balance-hint" id="fromBalance">موجودی: اتصال کیف پول</span></div><div class="swap-token-row"><div class="token-choice"><span class="asset-icon bnb-icon" id="fromIcon">◆</span><select id="fromAsset" aria-label="ارز پرداختی"><option value="BNB">BNB</option><option value="USDT">USDT</option><option value="JIMI">JIMI</option></select><span class="select-chevron">⌄</span></div><input id="amountIn" class="swap-amount" inputmode="decimal" type="number" min="0" step="any" value="0.01" aria-label="مقدار پرداختی"></div><div class="asset-fullname" id="fromName">BNB · بایننس کوین</div><div class="swap-volume"><div class="swap-volume-head"><label for="volumePercent">درصد موجودی برای تبدیل</label><strong id="volumePercentLabel">0٪</strong></div><input id="volumePercent" type="range" min="0" max="100" step="1" value="0" aria-label="درصد موجودی برای تبدیل"><div class="swap-volume-scale"><span>۰٪</span><span>۲۵٪</span><span>۵۰٪</span><span>۷۵٪</span><span>۱۰۰٪</span></div></div></section>
-          <button type="button" id="reverseSwap" class="reverse-swap" aria-label="جابه‌جایی ارزها" title="جابه‌جایی ارزها">⇅</button>
-          <section class="swap-token-panel receive-panel"><div class="swap-panel-head"><span>شما دریافت می‌کنید <small>YOU RECEIVE</small></span><span class="balance-hint" id="toBalance">برآورد دریافتی</span></div><div class="swap-token-row"><div class="token-choice"><span class="asset-icon usdt-icon" id="toIcon">₮</span><select id="toAsset" aria-label="ارز دریافتی"><option value="USDT">USDT</option><option value="BNB">BNB</option><option value="JIMI">JIMI</option></select><span class="select-chevron">⌄</span></div><output id="amountOut" class="swap-amount swap-output">—</output></div><div class="asset-fullname" id="toName">USDT · تتر</div></section>
-        </div>
-        <input id="tokenIn" type="hidden" value="0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"><input id="tokenOut" type="hidden" value="0x55d398326f99059fF775485246999027B3197955">
-        <div class="swap-settings-row"><label>لغزش قیمت <select id="slippage"><option value="30">0.30%</option><option value="50" selected>0.50%</option><option value="100">1.00%</option><option value="200">2.00%</option></select></label><div class="swap-rate-info" id="swapRateInfo">نرخ تبدیل پس از دریافت قیمت زنده نمایش داده می‌شود.</div></div>
-        <div class="swap-actions swap-pro-actions"><button id="connectSwapWallet" class="outline">اتصال کیف پول</button><button id="getQuote" class="wallet-button get-quote-btn"><span>⇄</span> دریافت بهترین نرخ تبدیل</button><button id="buildRoute" class="outline" disabled>آماده‌سازی تراکنش</button><button id="executeSwap" class="wallet-button" disabled>تأیید و تبدیل</button><span id="swapStatus">برای شروع کیف پول را متصل و مقدار را وارد کنید.</span></div>
-        <div id="quoteResult" class="quote-result" hidden></div>
-        <div class="swap-costs"><span>کارمزد شبکه و پروتکل</span><b id="swapFeeBadge">پس از دریافت نرخ مشخص می‌شود</b></div>
-        <div class="notice"><span id="swapFeeNote">کارمزد ۰٫۲۰٪ فقط در صورت پشتیبانی مسیر تجمیع‌کننده و تنظیم خزانه از توکن دریافتی کسر می‌شود.</span> مقدار نهایی، گیرنده، تأیید توکن و هزینه گس را در کیف پول بررسی کنید. برآورد دریافتی تضمین‌شده نیست.</div>
-      </div>
-    </section>
+
     <footer id="footerStatus" class="foot">Market data: DexScreener + GeckoTerminal. Metrics may be delayed or incomplete. Basic screening is not a security audit. JIMI DEX does not custody funds. Swap execution is disabled by default.</footer>
   </main>
 </div></div>
