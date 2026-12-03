@@ -1,0 +1,21 @@
+{
+  "name": "jimi-dex",
+  "version": "0.4.5",
+  "private": true,
+  "description": "JIMI DEX private BNB mainnet wallet integration and interactive swap controls",
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test tests/server.test.cjs",
+    "check": "node --check server.cjs && node --check public/app.js && node --check hardhat.config.js && node --check tests/server.test.cjs",
+    "contracts:compile": "hardhat compile",
+    "contracts:test": "hardhat test"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "devDependencies": {
+    "hardhat": "3.24.0",
+    "@openzeppelin/contracts": "5.6.1"
+  },
+  "type": "module"
+}
