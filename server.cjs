@@ -453,6 +453,8 @@ async function handle(req, res) {
     res.writeHead(200, {
       "content-type": types[path.extname(file)] || "application/octet-stream",
       "x-content-type-options": "nosniff",
+      "cache-control": "no-store, max-age=0",
+      "pragma": "no-cache",
       "x-frame-options": "DENY",
       "referrer-policy": "strict-origin-when-cross-origin",
       "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
