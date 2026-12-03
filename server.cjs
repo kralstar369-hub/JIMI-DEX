@@ -5,12 +5,11 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PORT = Number(process.env.PORT || 4173);
-const HOST = process.env.HOST || "0.0.0.0";
+const HOST = process.env.HOST || "127.0.0.1";
 const BASE = "https://api.dexscreener.com";
 const PUBLIC_DIR = path.resolve(__dirname, "public");
-const DATA_DIR = path.resolve(process.env.JIMI_DATA_DIR || path.join(__dirname, "data"));
-const CONFIG_FILE = path.join(DATA_DIR, "config.json");
-const REWARDS_FILE = path.join(DATA_DIR, "rewards.json");
+const CONFIG_FILE = path.resolve(__dirname, "data", "config.json");
+const REWARDS_FILE = path.resolve(__dirname, "data", "rewards.json");
 const REWARD_TASKS = Object.freeze([
   { id: "instagram_post", platform: "instagram", type: "post", label: "Instagram post", reward: 30, hosts: ["instagram.com", "www.instagram.com"] },
   { id: "instagram_story", platform: "instagram", type: "story", label: "Instagram story", reward: 15, hosts: ["instagram.com", "www.instagram.com"] },
@@ -254,7 +253,7 @@ function constantTimeEqual(a, b) {
 }
 async function handle(req, res) {
   const u = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  if (req.method === "GET" && u.pathname === "/api/health") return send(res, 200, { ok: true, app: "JIMI DEX", chain: "BSC", version: "0.4.5" });
+  if (req.method === "GET" && u.pathname === "/api/health") return send(res, 200, { ok: true, app: "JIMI DEX", chain: "BSC", version: "0.4.0" });
   if (req.method === "GET" && u.pathname === "/api/rewards") {
     const wallet = u.searchParams.get("wallet") || "";
     if (!validAddress(wallet)) return send(res, 400, { error: "Connect a valid BSC wallet to view campaign eligibility." });

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080d18"><link rel="icon" href="/favicon.ico"><title>JIMI DEX · Rewards</title><link rel="stylesheet" href="/style.css">
+</head>
+<body><div class="shell">
+<header>
+  <div class="brand brand-logo"><img src="/jimi-logo-crowned-j.jpg" alt="JIMI DEX crowned J logo"></div>
+  <div class="headright"><span class="live"><i></i> MARKET FEED</span><button id="notify" class="outline">Enable alerts</button><button id="lang">فارسی</button><button id="adminButton" class="outline">Admin</button><button id="connectWallet" class="wallet-button">Connect wallet</button></div>
+</header>
+<div class="layout">
+  <aside><div class="eyebrow">WORKSPACE</div>
+    <button class="nav nav-swap" data-tab="swap">⇄ Swap</button><button class="nav active" data-tab="overview">◈ Overview</button><button class="nav" data-tab="new">✦ New pools</button><button class="nav" data-tab="gainers">↗ Gainers</button><button class="nav" data-tab="losers">↘ Losers</button><button class="nav" data-tab="alerts">♢ Alerts</button><button class="nav" data-tab="watch">☆ Watchlist</button><button class="nav" data-tab="wallet">◉ Wallet</button><button class="nav" data-tab="rewards">✦ JIMI Rewards</button>
+    <div class="side-note"><b>JIMI DEX</b><p>Discover markets. Review risk. Trade from your own wallet.</p><small>Local development · BSC</small></div>
+  </aside>
+  <main>
+    <div class="welcome"><div><div class="eyebrow" id="eyebrow">BNB SMART CHAIN</div><h1 id="heading">Market intelligence, <em>made clearer.</em></h1><p id="subheading">Track new listings, price movers and market alerts. Data is informational, not a safety guarantee.</p></div><button class="outline" id="refresh">↻ Refresh data</button></div>
+    <section class="swap-hero" aria-label="Swap on JIMI DEX"><div class="swap-hero-copy"><span class="swap-kicker">THE HEART OF JIMI DEX</span><h2>Swap smarter. <em>Keep control.</em></h2><p>Find routes across existing BNB Chain liquidity and review the quote before you sign in your own wallet.</p></div><button id="openSwapHero" class="swap-hero-button">⇄ &nbsp; OPEN SWAP <span>→</span></button><div class="swap-hero-mark">J</div></section>
+    <section class="wallet-strip">
+      <div><small>CONNECTED WALLET</small><b id="walletAddress">Not connected</b><span id="walletNetwork">Connect MetaMask or another injected EVM wallet</span></div>
+      <div><small>BNB BALANCE</small><b id="bnbBalance">—</b><span>Native BNB on BNB Smart Chain</span></div>
+      <div><small>JIMI BALANCE</small><b id="jimiBalance">—</b><span id="jimiBalanceNote">Token contract not configured</span></div>
+      <button id="disconnectWallet" class="outline small-button">Disconnect view</button>
+    </section>
+    <section class="stats">
+      <div class="stat"><small>NETWORK</small><b>BNB Chain</b><span>Chain ID 56</span></div><div class="stat"><small>TRACKED TOKENS</small><b id="pairCount">—</b><span>Tokens with available market metrics</span></div><div class="stat"><small>ALERTS</small><b id="alertCount">—</b><span>Market movement signals</span></div><div class="stat"><small>PROTOCOL FEE</small><b id="feeValue">0.20%</b><span>Configured rate · not yet collected</span></div>
+    </section>
+    <div id="alertbar" class="alertbar"><div><b>Market alerts</b><span id="alertSummary">Waiting for market feed…</span></div><button id="viewAlerts">View alerts</button></div>
+    <section id="adminPanel" class="admin-panel" hidden>
+      <div class="section-head"><div><h2>Local admin settings</h2><p>Changes are saved on this computer only.</p></div><button id="closeAdmin" class="outline">Close</button></div>
+      <div class="admin-grid"><label>Admin password<input id="adminPassword" type="password" autocomplete="current-password" placeholder="Set JIMI_ADMIN_PASSWORD first"></label><label>Protocol fee (%)<input id="adminFee" type="number" min="0" max="10" step="0.01" value="0.20"></label><label>Treasury wallet<input id="treasuryAddress" spellcheck="false" placeholder="0x…"></label><label>JIMI token contract<input id="jimiAddress" spellcheck="false" placeholder="0x…"></label></div>
+      <div class="admin-actions"><button id="saveAdmin" class="wallet-button">Save settings</button><span id="adminStatus">Fee settings are configuration only; they do not charge swaps.</span></div>
+    </section>
+    <section id="marketView">
+      <div class="section-head"><div><h2 id="listTitle">Market overview</h2><p id="listDesc">A limited market sample from DexScreener and GeckoTerminal; not the entire BSC market.</p></div><div class="search"><input id="search" placeholder="Search name, symbol or contract…"><span>⌕</span></div></div>
+      <div class="toolbar"><label>Minimum liquidity <select id="liq"><option value="0">Any</option><option value="1000">$1,000</option><option value="10000">$10,000</option><option value="50000">$50,000</option><option value="100000">$100,000</option></select></label><span id="updated">Last update: —</span></div>
+      <div class="notice">⚠️ <b>Risk notice:</b> Price gains do not mean a token is safe or profitable. Liquidity and trade data are screening signals only; contract security and actual sellability require separate checks. Recent boosts are paid promotion, not endorsements.</div>
+      <div id="status" class="status">Loading BNB Chain market data…</div>
+      <div class="tablewrap"><table><thead><tr><th>TOKEN / CONTRACT</th><th>PRICE</th><th>24H CHANGE</th><th>LIQUIDITY</th><th>VOLUME 24H</th><th>SCREENING</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+    <section id="walletView" class="feature-view" hidden><h2>Wallet</h2><p>Connect your own wallet. JIMI DEX never asks for a seed phrase or private key.</p><div class="feature-card"><h3>Non-custodial wallet connection</h3><p id="walletHelp">Connect an EVM wallet extension to read your public address and balances.</p><button id="walletConnect2" class="wallet-button">Connect wallet</button></div><div class="section-head"><div><h2>Token balances</h2><p>Read directly from BNB Smart Chain. No private information is requested.</p></div></div><div class="tablewrap"><table><thead><tr><th>ASSET</th><th>BALANCE</th><th>CONTRACT</th></tr></thead><tbody id="assetRows"><tr><td colspan="3" class="empty">Connect your wallet to load balances.</td></tr></tbody></table></div></section>
+    <section id="rewardsView" class="feature-view rewards-view" hidden>
+      <div class="rewards-hero"><div><div class="eyebrow">ONE-TIME COMMUNITY CAMPAIGN</div><h2>JIMI <em>Rewards</em></h2><p>Share JIMI DEX with your community. Complete each task once and earn up to <b>115 JIMI</b>.</p></div><div class="rewards-total"><small>MAXIMUM CAMPAIGN REWARD</small><strong>115 <span>JIMI</span></strong><small>One-time per wallet · no daily reset</small></div></div>
+      <div class="reward-stats"><div><small>YOUR CONNECTED WALLET</small><b id="rewardWallet">Connect wallet first</b></div><div><small>APPROVED REWARDS</small><b id="rewardApproved">0 JIMI</b></div><div><small>TASKS SUBMITTED</small><b id="rewardSubmitted">0 / 4</b></div></div>
+      <div class="notice">Rewards are limited to one campaign participation per wallet. Each social URL can be submitted once. Social API verification and automatic token payouts are not enabled yet; submissions stay pending and no JIMI is transferred by this preview.</div>
+      <div class="reward-grid">
+        <article class="reward-card"><div class="reward-icon">◎</div><div class="reward-meta"><b>Instagram post</b><strong>30 JIMI</strong></div><p>Publish a public post introducing JIMI DEX and include your unique referral link.</p><label>Public post URL<input id="rewardInstagramPostUrl" placeholder="https://www.instagram.com/p/…"></label><button class="wallet-button reward-submit" data-task="instagram_post">Submit post</button><small class="task-status" id="status-instagram_post">Available</small></article>
+        <article class="reward-card"><div class="reward-icon">◉</div><div class="reward-meta"><b>Instagram story</b><strong>15 JIMI</strong></div><p>Share the JIMI DEX promotion in a story and mention the official account. Story checks may require manual review.</p><label>Story proof / public link<input id="rewardInstagramStoryUrl" placeholder="Public story link or supported proof URL"></label><button class="wallet-button reward-submit" data-task="instagram_story">Submit story</button><small class="task-status" id="status-instagram_story">Available</small></article>
+        <article class="reward-card"><div class="reward-icon">𝕏</div><div class="reward-meta"><b>X post</b><strong>20 JIMI</strong></div><p>Publish a public post about JIMI DEX with your referral link.</p><label>Post URL<input id="rewardXUrl" placeholder="https://x.com/username/status/…"></label><button class="wallet-button reward-submit" data-task="x_post">Submit X post</button><small class="task-status" id="status-x_post">Available</small></article>
+        <article class="reward-card"><div class="reward-icon">▶</div><div class="reward-meta"><b>YouTube video</b><strong>50 JIMI</strong></div><p>Publish a public video explaining JIMI DEX and add your referral link to its description.</p><label>Video URL<input id="rewardYoutubeUrl" placeholder="https://www.youtube.com/watch?v=…"></label><button class="wallet-button reward-submit" data-task="youtube_video">Submit video</button><small class="task-status" id="status-youtube_video">Available</small></article>
+      </div>
+      <div class="feature-card"><h3>How reward verification works</h3><ol><li>Connect your own BNB Chain wallet.</li><li>Publish a real public post, story or video.</li><li>Submit the original content URL. Duplicate URLs and repeat task claims are blocked.</li><li>After platform verification and review, the reward can be paid to your connected wallet.</li></ol><p id="rewardNotice">Current build: submissions are stored locally for verification testing; token payout is disabled.</p></div>
+    </section>
+    <section id="swapView" class="feature-view" hidden>
+      <h2>Swap</h2><p id="swapIntro">JIMI DEX routes through existing BSC DEX liquidity pools; it does not need to seed its own pools. Get a live route preview from the aggregator. Transaction execution is disabled by default; it can only be enabled explicitly in the local server environment after testnet and security checks.</p>
+      <div class="swap-card swap-pro-card">
+        <div class="swap-topline"><div><span class="swap-kicker">JIMI INSTANT EXCHANGE</span><h3>تبدیل سریع دارایی‌ها</h3><p>ارز پرداختی و دریافتی را انتخاب کن؛ مقدار دریافتی پس از دریافت نرخ زنده نمایش داده می‌شود.</p></div><div class="chain-pill"><span class="chain-dot"></span> BNB SMART CHAIN</div></div>
+        <div class="swap-visual">
+          <section class="swap-token-panel"><div class="swap-panel-head"><span>شما می‌دهید <small>YOU PAY</small></span><span class="balance-hint" id="fromBalance">موجودی: اتصال کیف پول</span></div><div class="swap-token-row"><div class="token-choice"><span class="asset-icon bnb-icon" id="fromIcon">◆</span><select id="fromAsset" aria-label="ارز پرداختی"><option value="BNB">BNB</option><option value="USDT">USDT</option><option value="JIMI">JIMI</option></select><span class="select-chevron">⌄</span></div><input id="amountIn" class="swap-amount" inputmode="decimal" type="number" min="0" step="any" value="0.01" aria-label="مقدار پرداختی"></div><div class="asset-fullname" id="fromName">BNB · بایننس کوین</div></section>
+          <button type="button" id="reverseSwap" class="reverse-swap" aria-label="جابه‌جایی ارزها" title="جابه‌جایی ارزها">⇅</button>
+          <section class="swap-token-panel receive-panel"><div class="swap-panel-head"><span>شما دریافت می‌کنید <small>YOU RECEIVE</small></span><span class="balance-hint" id="toBalance">برآورد دریافتی</span></div><div class="swap-token-row"><div class="token-choice"><span class="asset-icon usdt-icon" id="toIcon">₮</span><select id="toAsset" aria-label="ارز دریافتی"><option value="USDT">USDT</option><option value="BNB">BNB</option><option value="JIMI">JIMI</option></select><span class="select-chevron">⌄</span></div><output id="amountOut" class="swap-amount swap-output">—</output></div><div class="asset-fullname" id="toName">USDT · تتر</div></section>
+        </div>
+        <input id="tokenIn" type="hidden" value="0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE"><input id="tokenOut" type="hidden" value="0x55d398326f99059fF775485246999027B3197955">
+        <div class="swap-settings-row"><label>لغزش قیمت <select id="slippage"><option value="30">0.30%</option><option value="50" selected>0.50%</option><option value="100">1.00%</option><option value="200">2.00%</option></select></label><div class="swap-rate-info" id="swapRateInfo">نرخ تبدیل پس از دریافت قیمت زنده نمایش داده می‌شود.</div></div>
+        <div class="swap-actions swap-pro-actions"><button id="connectSwapWallet" class="outline">اتصال کیف پول</button><button id="getQuote" class="wallet-button get-quote-btn"><span>⇄</span> دریافت بهترین نرخ تبدیل</button><button id="buildRoute" class="outline" disabled>آماده‌سازی تراکنش</button><button id="executeSwap" class="wallet-button" disabled>تأیید و تبدیل</button><span id="swapStatus">برای شروع کیف پول را متصل و مقدار را وارد کنید.</span></div>
+        <div id="quoteResult" class="quote-result" hidden></div>
+        <div class="swap-costs"><span>کارمزد شبکه و پروتکل</span><b id="swapFeeBadge">پس از دریافت نرخ مشخص می‌شود</b></div>
+        <div class="notice"><span id="swapFeeNote">کارمزد ۰٫۲۰٪ فقط در صورت پشتیبانی مسیر تجمیع‌کننده و تنظیم خزانه از توکن دریافتی کسر می‌شود.</span> مقدار نهایی، گیرنده، تأیید توکن و هزینه گس را در کیف پول بررسی کنید. برآورد دریافتی تضمین‌شده نیست.</div>
+      </div>
+    </section>
+    <footer id="footerStatus" class="foot">Market data: DexScreener + GeckoTerminal. Metrics may be delayed or incomplete. Basic screening is not a security audit. JIMI DEX does not custody funds. Swap execution is disabled by default.</footer>
+  </main>
+</div></div>
+<script src="/app.js"></script>
+</body></html>

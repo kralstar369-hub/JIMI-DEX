@@ -37,7 +37,7 @@ The Admin button opens the local configuration panel. Never reuse an exchange pa
 - The list risk flags are basic liquidity/volume/trade-count heuristics. The separate contract check is read-only and limited; it does **not** simulate buy/sell, measure taxes, verify source code, inspect all privileged functions, prove LP locks, or guarantee safety.
 - Browser notifications work only while the page is open.
 - `contracts/JIMI.sol` is source code only. It has not yet been compiled in this environment, deployed, independently audited as part of this project or verified on a block explorer. OpenZeppelin's imported library is a separately maintained audited release, but that does not constitute an audit of JIMI's deployment or the full DEX. The Hardhat 3 compile/test commands are included but must be run in an environment that can install Hardhat and download the Solidity compiler. Deployment and treasury distribution are not included.
-- The server binds to `0.0.0.0` by default for container hosting and uses the platform-provided `PORT`. For Railway, attach a persistent volume at `/app/data` and set `JIMI_DATA_DIR=/app/data`; otherwise the local JSON configuration and rewards queue can be lost when the service is redeployed. Public launch still needs security review, HTTPS, monitoring, rate limiting, backups and operational controls.
+- This local server binds to `127.0.0.1`; other users on the internet cannot access it. Public launch needs secure hosting, HTTPS, monitoring, rate limiting, backups and operational controls.
 - Do not use real funds or deploy to mainnet based on this starter. Complete BSC testnet integration, unit/integration tests, transaction simulation, independent smart-contract audit and legal/compliance review first.
 
 ## Project structure
@@ -67,12 +67,3 @@ The full project and Hardhat 3 toolchain require Node.js 22.13 or newer. Contrac
 - In the default configuration, the swap screen only requests a route preview; it does not build transaction calldata or submit a transaction. The build/sign/send path is gated behind `JIMI_ENABLE_SWAPS=true` and has not been live-tested in this environment.
 - The KyberSwap API requires an `X-Client-Id`; this build defaults to `JIMI-DEX`. Provider availability, terms, rate limits and integration behavior must be confirmed before launch. The basic contract check uses the configurable `BSC_RPC_URL` environment variable, defaulting to a public BSC RPC endpoint. A dedicated RPC URL can be stored as a Windows user environment variable; the desktop launcher reads it at startup. Public RPC availability and rate limits may vary.
 - To obtain fee-bearing quotes, configure a treasury address and keep the fee at 20 bps (0.20%). Do not advertise fee collection as live until the exact route and fee path have been tested on a supported test environment and a controlled, independently reviewed transaction confirms receipt by the treasury on BSC.
-
-
-## Railway deployment preparation (v0.4.5)
-
-- `railway.toml` configures `npm start`, the `/api/health` health check and restart-on-failure.
-- The server listens on `0.0.0.0` and the injected `PORT`.
-- Attach a Railway Volume to this service with mount path `/app/data`, then set `JIMI_DATA_DIR=/app/data`. This is required to retain the JSON admin configuration and rewards submissions across deployments.
-- Set a strong unique `JIMI_ADMIN_PASSWORD` in Railway Variables before exposing the service. Do not put secrets in GitHub.
-- Keep `JIMI_ENABLE_SWAPS` unset/false: swap signing/submission has not been live-tested or independently audited. Do not treat deployment success as production or mainnet readiness.
