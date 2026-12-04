@@ -33,9 +33,13 @@ const EIP1967_IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076c
 const BSC_QUOTE_ASSETS = new Set(["0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", "0x55d398326f99059ff775485246999027b3197955", "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", "0xe9e7cea3dedca5984780bafc599bd69add087d56", "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c"]);
 
 function readConfig() {
-  const defaults = { protocolFeeBps: 20, treasuryAddress: "", jimiTokenAddress: "", chainId: 56, updatedAt: null };
+  const defaults = { protocolFeeBps: 20, treasuryAddress: "", jimiTokenAddress: "", chainId: 56, swapsEnabled: true, updatedAt: null };
   try { return { ...defaults, ...JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")) }; }
   catch { return defaults; }
+}
+function swapsEnabled() {
+  if (String(process.env.JIMI_ENABLE_SWAPS || "").toLowerCase() === "false") return false;
+  return readConfig().swapsEnabled === true || process.env.JIMI_ENABLE_SWAPS === "true";
 }
 function writeConfig(config) {
   fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true });
@@ -295,7 +299,7 @@ async function handle(req, res) {
   }
   if (req.method === "GET" && u.pathname === "/api/config") {
     const c = readConfig();
-    return send(res, 200, { protocolFeeBps: c.protocolFeeBps, protocolFeePercent: (c.protocolFeeBps / 100).toFixed(2), treasuryConfigured: validAddress(c.treasuryAddress), jimiTokenAddress: validAddress(c.jimiTokenAddress) ? c.jimiTokenAddress : "", chainId: c.chainId, swapsEnabled: process.env.JIMI_ENABLE_SWAPS !== "false", adminEnabled: Boolean(process.env.JIMI_ADMIN_PASSWORD && process.env.JIMI_ADMIN_PASSWORD.length >= 12) });
+    return send(res, 200, { protocolFeeBps: c.protocolFeeBps, protocolFeePercent: (c.protocolFeeBps / 100).toFixed(2), treasuryConfigured: validAddress(c.treasuryAddress), jimiTokenAddress: validAddress(c.jimiTokenAddress) ? c.jimiTokenAddress : "", chainId: c.chainId, swapsEnabled: swapsEnabled(), adminEnabled: Boolean(process.env.JIMI_ADMIN_PASSWORD && process.env.JIMI_ADMIN_PASSWORD.length >= 12) });
   }
   if (req.method === "POST" && u.pathname === "/api/admin/config") {
     const secret = process.env.JIMI_ADMIN_PASSWORD;
@@ -337,12 +341,12 @@ async function handle(req, res) {
       }
       const r = await fetch(`${KYBER_BASE}/routes?${params}`, { headers: { accept: "application/json", "X-Client-Id": CLIENT_ID }, signal: AbortSignal.timeout(15_000) });
       const data = await r.json();
-      if (!r.ok || Number(data.code) !== 0 || !data.data?.routeSummary) return send(res, 502, { error: data.message || `Aggregator quote failed (HTTP ${r.status})` });
+      if (!r.ok || data.code !== 0 || !data.data?.routeSummary) return send(res, 502, { error: data.message || `Aggregator quote failed (HTTP ${r.status})` });
       const summary = data.data.routeSummary;
       if (String(summary.tokenIn || "").toLowerCase() !== tokenIn.toLowerCase() || String(summary.tokenOut || "").toLowerCase() !== tokenOut.toLowerCase() || String(summary.amountIn || "") !== amountIn) return send(res, 502, { error: "Aggregator returned a quote that does not match the requested token pair and amount." });
       if (cfg.protocolFeeBps > 0) {
         const fee = summary.extraFee;
-        if (!fee || Number(fee.feeAmount) !== cfg.protocolFeeBps || fee.chargeFeeBy !== "currency_out" || !(fee.isInBps === true || String(fee.isInBps).toLowerCase() === "true") || String(fee.feeReceiver || "").toLowerCase() !== cfg.treasuryAddress.toLowerCase()) return send(res, 502, { error: "Aggregator quote did not confirm the configured JIMI protocol fee. No route was accepted." });
+        if (!fee || Number(fee.feeAmount) !== cfg.protocolFeeBps || fee.chargeFeeBy !== "currency_out" || fee.isInBps !== true || String(fee.feeReceiver || "").toLowerCase() !== cfg.treasuryAddress.toLowerCase()) return send(res, 502, { error: "Aggregator quote did not confirm the configured JIMI protocol fee. No route was accepted." });
       }
       const id = crypto.randomUUID();
       quoteCache.set(id, { at: Date.now(), sender: sender.toLowerCase(), tokenIn: tokenIn.toLowerCase(), tokenOut: tokenOut.toLowerCase(), amountIn, slippage, routeSummary: summary, feeBps: cfg.protocolFeeBps, treasuryAddress: cfg.treasuryAddress });
@@ -353,7 +357,7 @@ async function handle(req, res) {
   }
   if (req.method === "POST" && u.pathname === "/api/build") {
     const body = await readBody(req);
-    if (process.env.JIMI_ENABLE_SWAPS === "false") return send(res, 403, { error: "Swap transaction building is disabled by the server configuration." });
+    if (!swapsEnabled()) return send(res, 403, { error: "Swap execution is disabled in server settings. Route previews remain available." });
     const quote = quoteCache.get(body.quoteId);
     if (!quote || Date.now() - quote.at > 10_000) return send(res, 410, { error: "Quote expired. Request a fresh quote." });
     if (!validAddress(body.sender) || !validAddress(body.recipient) || body.sender.toLowerCase() !== quote.sender || body.recipient.toLowerCase() !== quote.sender) return send(res, 400, { error: "Transaction sender and recipient must match the wallet that requested the quote." });
@@ -365,7 +369,7 @@ async function handle(req, res) {
       const data = await r.json();
       const txData = data.data?.data;
       const txValue = String(data.data?.transactionValue ?? "0");
-      if (!r.ok || Number(data.code) !== 0 || typeof txData !== "string" || !/^0x(?:[0-9a-fA-F]{2})+$/.test(txData) || !validAddress(data.data.routerAddress) || !/^\d{1,78}$/.test(txValue) || BigInt(txValue) > (2n ** 256n - 1n)) return send(res, 502, { error: data.message || `Aggregator transaction build failed (HTTP ${r.status})` });
+      if (!r.ok || data.code !== 0 || typeof txData !== "string" || !/^0x(?:[0-9a-fA-F]{2})+$/.test(txData) || !validAddress(data.data.routerAddress) || !/^\d{1,78}$/.test(txValue) || BigInt(txValue) > (2n ** 256n - 1n)) return send(res, 502, { error: data.message || `Aggregator transaction build failed (HTTP ${r.status})` });
       quoteCache.delete(body.quoteId);
       const preparedId = crypto.randomUUID();
       preparedCache.set(preparedId, { at: Date.now(), sender: quote.sender, feeBps: quote.feeBps, treasuryAddress: quote.treasuryAddress, deadline: payload.deadline });
@@ -380,7 +384,7 @@ async function handle(req, res) {
     if (!prepared || Date.now() - prepared.at > 5 * 60_000 || Math.floor(Date.now() / 1000) >= prepared.deadline) return send(res, 410, { error: "Prepared transaction expired. Request a fresh quote." });
     if (prepared.used) return send(res, 409, { error: "Prepared transaction has already been validated once. Request a fresh quote to prevent duplicate submission." });
     if (!validAddress(body.sender) || body.sender.toLowerCase() !== prepared.sender) return send(res, 403, { error: "Prepared transaction belongs to a different wallet." });
-    if (process.env.JIMI_ENABLE_SWAPS === "false") return send(res, 403, { error: "Swap execution is disabled by the server configuration." });
+    if (!swapsEnabled()) return send(res, 403, { error: "Swap execution is disabled in server settings." });
     const current = readConfig();
     if (current.protocolFeeBps !== prepared.feeBps || String(current.treasuryAddress || "").toLowerCase() !== String(prepared.treasuryAddress || "").toLowerCase()) return send(res, 409, { error: "Fee settings changed after this transaction was prepared. Request a fresh quote." });
     prepared.used = true;
@@ -463,5 +467,5 @@ async function handle(req, res) {
   });
 }
 const server = http.createServer((req, res) => handle(req, res).catch(e => send(res, 500, { error: "Internal server error", detail: e.message })));
-if (require.main === module || process.env.JIMI_LAUNCH_SERVER === "true") server.listen(PORT, HOST, () => console.log(`JIMI DEX running at http://${HOST}:${PORT}`));
+if (require.main === module) server.listen(PORT, HOST, () => console.log(`JIMI DEX running at http://${HOST}:${PORT}`));
 module.exports = { validAddress, validToken, validAmount, readConfig, shapePair, shapeGeckoNewPools, constantTimeEqual, validRewardUrl, rewardSummary, handle };
