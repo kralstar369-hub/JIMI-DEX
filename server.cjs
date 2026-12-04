@@ -467,5 +467,9 @@ async function handle(req, res) {
   });
 }
 const server = http.createServer((req, res) => handle(req, res).catch(e => send(res, 500, { error: "Internal server error", detail: e.message })));
-if (require.main === module) server.listen(PORT, HOST, () => console.log(`JIMI DEX running at http://${HOST}:${PORT}`));
+if (require.main === module || process.env.JIMI_LAUNCH_SERVER === "true") {
+  server.listen(PORT, HOST, () => {
+    console.log(`JIMI DEX running at http://${HOST}:${PORT}`);
+  });
+}
 module.exports = { validAddress, validToken, validAmount, readConfig, shapePair, shapeGeckoNewPools, constantTimeEqual, validRewardUrl, rewardSummary, handle };
