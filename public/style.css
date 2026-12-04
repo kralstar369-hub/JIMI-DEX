@@ -53,11 +53,11 @@ button{font-size:15px;padding:12px 18px;border-radius:11px;transition:transform 
 
 /* v0.4.3: crowned J brand mark anchored at the upper-right */
 header{height:118px;flex-direction:row-reverse}
-.brand-logo{width:176px;height:110px;justify-content:flex-end;flex:0 0 auto}
-.brand-logo img{display:block;width:170px;height:108px;object-fit:contain;filter:drop-shadow(0 7px 18px #e6b64b38);border-radius:12px}
+.brand-logo{width:84px;height:84px;justify-content:flex-end;flex:0 0 auto}
+.brand-logo img{display:block;width:76px;height:76px;object-fit:cover;filter:drop-shadow(0 7px 18px #e6b64b38);border-radius:50%;border:2px solid #e8c77d}
 .headright{margin-right:auto}
-@media(max-width:700px){header{height:auto;min-height:90px;flex-direction:row-reverse;align-items:center}.brand-logo{width:112px;height:82px}.brand-logo img{width:108px;height:78px}.headright{margin-right:auto}}
-@media(max-width:420px){.brand-logo{width:90px;height:70px}.brand-logo img{width:88px;height:68px}}
+@media(max-width:700px){header{height:auto;min-height:90px;flex-direction:row-reverse;align-items:center}.brand-logo{width:64px;height:64px}.brand-logo img{width:60px;height:60px}.headright{margin-right:auto}}
+@media(max-width:420px){.brand-logo{width:56px;height:56px}.brand-logo img{width:52px;height:52px}}
 
 /* v0.4.4 — visual, icon-led swap experience */
 .swap-pro-card{max-width:980px;margin:22px auto 0;padding:clamp(20px,3vw,34px);border:1px solid #34516a;background:radial-gradient(ellipse at 90% 0%,#1d4660 0,transparent 36%),linear-gradient(145deg,#13263b 0%,#0b1423 72%);box-shadow:0 24px 70px #0007}
@@ -67,5 +67,118 @@ header{height:118px;flex-direction:row-reverse}
 @media(max-width:620px){.swap-topline{flex-direction:column}.chain-pill{align-self:flex-start}.swap-token-panel{padding:17px 14px}.swap-token-row{gap:8px}.token-choice{min-width:126px;padding-right:28px;gap:7px}.asset-icon{width:36px;height:36px;font-size:19px}.token-choice select{font-size:17px}.swap-amount{font-size:25px!important}.asset-fullname{padding-left:52px}.swap-settings-row{align-items:flex-start;flex-direction:column}.swap-rate-info{text-align:left}.swap-pro-actions button{width:100%}.swap-panel-head{font-size:13px}.balance-hint{font-size:10px}}
 [dir=rtl] .swap-pro-card{text-align:right}[dir=rtl] .swap-amount{text-align:left!important}[dir=rtl] .asset-fullname{padding-left:0;padding-right:62px}[dir=rtl] .get-quote-btn span{margin-right:0;margin-left:8px}
 
-/* The live swap widget is a first-screen homepage feature, not a hidden tab. */
-.swap-home{padding:8px 0 18px;scroll-margin-top:18px}.swap-home>h2{margin:0 0 8px}.swap-home>p{max-width:900px;color:var(--muted);font-size:13px;line-height:1.65;margin:0 0 14px}
+
+/* v0.4.9 usability and wallet compatibility */
+#swapView.home-swap{display:block!important;margin:26px 0 34px;padding:22px;border:1px solid #3b6b79;border-radius:22px;background:linear-gradient(145deg,#101d30,#0a1422);box-shadow:0 18px 55px #0005}
+#swapView.home-swap>h2,#swapView.home-swap>#swapIntro{display:none}
+#swapView.home-swap .swap-pro-card{margin:0 auto;max-width:100%}
+#swapView.home-swap .swap-topline h3{font-size:clamp(25px,3vw,34px)}
+#swapView.home-swap .get-quote-btn{min-width:260px}
+#toastHost{position:fixed;z-index:99999;top:18px;right:18px;display:grid;gap:10px;max-width:min(440px,calc(100vw - 36px));pointer-events:none}
+.jimi-toast{padding:14px 18px;border:1px solid #45627a;border-radius:12px;background:#13243a;color:#f4f7ff;box-shadow:0 14px 38px #0008;font-size:14px;line-height:1.6;animation:jimiToastIn .2s ease-out}
+.jimi-toast.success{border-color:#277c65;background:#102d29}.jimi-toast.error{border-color:#a34b55;background:#351b25}
+@keyframes jimiToastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+/* Keep numeric values and wallet identifiers readable in RTL layouts. */
+[dir=rtl] .swap-amount,[dir=rtl] #amountOut,[dir=rtl] .quote-grid b,[dir=rtl] .wallet-strip b,[dir=rtl] #walletAddress,[dir=rtl] #bnbBalance,[dir=rtl] #jimiBalance,[dir=rtl] .swap-costs b{direction:ltr;unicode-bidi:isolate;text-align:left}
+[dir=rtl] input[type=number],[dir=rtl] input[inputmode=decimal],[dir=rtl] .rate-countdown{direction:ltr;unicode-bidi:isolate}
+@media(max-width:700px){#swapView.home-swap{padding:12px;margin:18px 0}#swapView.home-swap .get-quote-btn{min-width:0;width:100%}#toastHost{right:12px;left:12px;max-width:none}}
+
+/* v0.4.11 JIMI fixes: swap on top, new logo, RTL numbers */
+.swap-hero-mark-img{position:absolute;right:32px;top:50%;transform:translateY(-50%);width:140px;height:140px;object-fit:cover;border-radius:50%;border:2px solid #e8c77d55;box-shadow:0 10px 30px #0006;pointer-events:none}
+#swapView{scroll-margin-top:18px}
+#swapView.home-swap,#swapView:not([hidden]){display:block!important}
+.swap-pro-card{border-color:#e8c77d55}
+.nav-swap.active{color:#07141d!important}
+[dir=rtl] .swap-hero{flex-direction:row-reverse}
+[dir=rtl] .swap-hero-mark-img{right:auto;left:32px}
+/* numbers always LTR readable */
+.num,.swap-amount,#amountOut,.quote-grid b,.wallet-strip b{font-variant-numeric:tabular-nums}
+
+/* v0.4.12 fix: default EN + visible row actions */
+.tablewrap{overflow-x:auto;max-width:100%}
+table{min-width:900px}
+td:last-child{white-space:normal!important;min-width:300px}
+.row-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.row-actions button{margin:0!important;white-space:nowrap;font-size:11px!important;padding:7px 10px!important;flex:0 0 auto}
+.trade,.watch,.security-button{min-width:0}
+@media(max-width:900px){td:last-child{min-width:240px}.row-actions button{font-size:10px!important;padding:6px 8px!important}}
+
+/* v0.4.13 — readability, no page-level horizontal scroll, hero/swap fixes, Telegram promo */
+html,body{overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+main,.swap-pro-card,.swap-card,.wallet-strip,section,.tg-card{min-width:0;max-width:100%}
+:root{--muted:#c2cfe1}
+body{font-size:17px}
+/* brighter, larger text */
+th{font-size:12.5px;color:#9fb0c6}
+td{font-size:15px}
+.token b{font-size:14.5px}.token small{font-size:13px;color:#b3c1d4}
+.token img{width:34px;height:34px}
+.stat b{font-size:23px}.stat span{font-size:13.5px;color:#bcc9db}.stat small{font-size:12.5px;color:#b9c6da}
+.notice{font-size:15px;line-height:1.8}
+.status{font-size:14.5px}
+.toolbar{font-size:13.5px}.toolbar select{font-size:14px}
+.search input{font-size:15px}
+.welcome p,.section-head p{font-size:16px;line-height:1.8;color:#c9d5e5}
+.row-actions button{font-size:13px!important;padding:9px 13px!important}
+.riskdetail{font-size:10.5px;color:#9fb0c6}
+.empty{font-size:15px}
+.foot{font-size:12px;color:#93a2b8}
+.alertbar b{font-size:16px}.alertbar span{font-size:15px;color:#cfdae9}
+.wallet-strip b{font-size:18px}.wallet-strip span{font-size:13.5px;color:#b7c4d6}.wallet-strip small{font-size:11.5px;color:#a9b9cd}
+.swap-topline p{font-size:15.5px;color:#c6d3e2}
+.balance-hint{font-size:12.5px!important;color:#9db1c8!important}
+.asset-fullname{font-size:13.5px!important;color:#9db1c8!important}
+.swap-volume-head{font-size:13.5px;color:#b3c3d6}.swap-volume-head strong{font-size:15.5px}
+.swap-volume-scale{font-size:11.5px;color:#8fa2b9}
+.swap-settings-row label{font-size:14.5px}.swap-settings-row select{font-size:15px}
+.swap-rate-info{font-size:13.5px!important;color:#a9bdd2!important}
+.swap-pro-actions #swapStatus{font-size:14px!important;color:#c2cfe1!important}
+.swap-costs{font-size:13.5px}.swap-costs b{font-size:13.5px}
+.swap-pro-card .notice{font-size:13.5px}
+.quote-grid b{font-size:17.5px}.quote-grid small{font-size:11.5px}.quote-result p{font-size:14px}
+.feature-card p,.feature-card li,.feature-view>p{font-size:16px}
+.admin-grid label,.swap-fields label{font-size:15px}
+.reward-card p{font-size:13.5px;color:#c2cfe1}.reward-card label{font-size:13.5px}.task-status{font-size:12.5px}
+.side-note p,.side-note small{font-size:14px}
+/* swap hero: logo as flex item — never under the button */
+.swap-hero{flex-wrap:wrap}
+.swap-hero-copy{order:1;flex:1 1 280px;min-width:0}
+.swap-hero-mark-img{position:static;right:auto;left:auto;top:auto;transform:none;order:2;flex:0 0 auto;align-self:center;width:190px;height:190px;border-width:3px}
+.swap-hero-button{order:3;flex:0 0 auto}
+/* asset icons can hold the real JIMI logo */
+.asset-icon img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.asset-icon:has(img){padding:0;overflow:hidden;background:#0b1727}
+/* reverse button: centered, overlapping both panels */
+.swap-visual{gap:0}
+.swap-token-panel{position:relative;z-index:1}
+.reverse-swap{justify-self:center;align-self:center;margin:-24px auto;z-index:3}
+/* Telegram promo */
+.tg-promo{margin:24px 0 30px}
+.tg-card{padding:clamp(20px,3vw,32px);border:1px solid #3f6b58;border-radius:22px;background:radial-gradient(circle at 88% 0%,#1e4a44 0,transparent 40%),linear-gradient(130deg,#10262e,#101a2c 65%,#1a2340);box-shadow:0 18px 55px #0006}
+.tg-head{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.tg-icon{flex:0 0 auto;width:60px;height:60px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#37aee2,#1e96c8);box-shadow:0 10px 26px #229ed933}
+.tg-titles{flex:1 1 260px;min-width:0}
+.tg-titles h2{font-size:clamp(21px,2.4vw,30px);margin:10px 0 6px}
+.tg-en{margin:0;color:#c9d5e5;font-size:15px;line-height:1.7}
+.tg-join{flex:0 0 auto;display:inline-flex;align-items:center;gap:9px;padding:15px 24px;border-radius:13px;background:linear-gradient(110deg,#37aee2,#7dd3fc);color:#06222f;font-size:16px;font-weight:900;text-decoration:none;box-shadow:0 10px 28px #229ed944}
+.tg-join:hover{filter:brightness(1.12)}
+.tg-fa{margin:16px 0 0;color:#dbe4f1;font-size:16.5px;line-height:2}
+.tg-fa b{color:#7df0d6}
+.tg-reg{margin-top:18px;padding:20px;border:1px solid #33505f;border-radius:16px;background:#0b172766}
+.tg-reg h3{margin:0 0 6px;font-size:19px}
+.tg-reg p{margin:0 0 14px;color:#c2cfe1;font-size:14.5px;line-height:1.9}
+.tg-form{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.tg-form label{display:block;color:#a9b9cd;font-size:13.5px}
+.tg-form input{display:block;width:100%;margin-top:7px;background:#091321;color:#fff;border:1px solid #33505f;border-radius:9px;padding:13px 14px;font-size:15px;outline:none}
+.tg-form input:focus{border-color:#5bdcc9}
+.tg-form button{min-height:52px;white-space:nowrap}
+.tg-msg{min-height:22px;margin:10px 0 0!important;font-size:14.5px}
+.tg-msg.ok{color:#6fe3bd}.tg-msg.err{color:#ff8f9d}
+.tg-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 10px}
+.tg-list-head b{font-size:16px}
+.tg-table{min-width:640px}
+.tg-table td{font-size:14px;direction:ltr;text-align:left}
+.tg-note{display:block;margin-top:10px;color:#8fa2b9;font-size:12.5px;line-height:1.8}
+@media(max-width:700px){.tg-form{grid-template-columns:1fr}.tg-form button{width:100%}.swap-hero-mark-img{width:150px;height:150px}.tg-icon{width:50px;height:50px}}
+@media(max-width:600px){.swap-hero-mark-img{width:130px;height:130px;align-self:center}.tg-join{width:100%;justify-content:center}}
